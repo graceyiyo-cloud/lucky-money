@@ -114,7 +114,7 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <div class="sidebar" id="sidebar"></div>
-<div class="content" id="main-content"><div id="main-display"></div></div>
+<div class="content" id="main-content"><div id="main-display"><div class="card">資料載入中…</div></div></div>
 
 <div class="admin-actions"><button class="action-btn" onclick="openModal()">+</button></div>
 <div class="modal-overlay" id="modalOverlay">
@@ -166,8 +166,22 @@
     async function loadData() {
         const sidebarEl = document.getElementById('sidebar');
         const display = document.getElementById('main-display');
-        const q = query(collection(db, "lucky_money"), orderBy("year", "desc"), orderBy("owner", "asc"));
-        const snapshot = await getDocs(q);
+        let snapshot;
+        try {
+            const q = query(collection(db, "lucky_money"), orderBy("year", "desc"), orderBy("owner", "asc"));
+            snapshot = await getDocs(q);
+        } catch (error) {
+            console.error("Firestore 資料讀取失敗：", error);
+            sidebarEl.innerHTML = "<h2>年度目錄</h2>";
+            display.innerHTML = `
+                <div class="card" role="alert">
+                    <div class="header-row"><h3>資料暫時無法載入</h3></div>
+                    <p>目前無法連線至資料庫，請稍後重新整理頁面。</p>
+                    <p style="color:#8D6E63; font-size:0.9rem;">錯誤代碼：${error.code || 'unknown'}</p>
+                    <button class="add-person-btn" onclick="location.reload()">重新載入</button>
+                </div>`;
+            return;
+        }
         
         let stats = {}, totals = {"軒霆":0, "品妍":0};
         sidebarEl.innerHTML = "<h2>🧧 年度目錄</h2>";
